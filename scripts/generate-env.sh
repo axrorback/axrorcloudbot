@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Creates .env from .env.example with random secrets. Never overwrites a file.
+# Usage: scripts/generate-env.sh [--dev] [file]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-out=.env
 dev=false
-[[ "${1:-}" == "--dev" ]] && dev=true
+[[ "${1:-}" == "--dev" ]] && { dev=true; shift; }
+out=${1:-.env}
 [[ -e $out ]] && { echo "$out already exists, not touching it" >&2; exit 1; }
 
 umask 077

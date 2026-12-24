@@ -94,6 +94,7 @@ services/
   backup/             pg_dump scheduler, restore and verification scripts
 deploy/               PostgreSQL bootstrap, reverse proxy examples
 docs/                 generated OpenAPI for identity
+tests/e2e/            tests of the whole stack, with a stand-in for Telegram
 compose*.yml          base, development and HTTPS overlays
 ```
 
@@ -221,5 +222,7 @@ deterrence only. See `SECURITY.md`.
 | 6 | Bot has no database access | The bot would otherwise duplicate the user table. PostgreSQL is reached through Django |
 | 7 | Each nginx serves its SPA and proxies the APIs on the same origin | No CORS in the default deployment and first-party cookies |
 | 8 | Price is a nullable display field | No payment, unlocking or order concepts exist anywhere |
-| 9 | CKEditor 5 self-hosted under GPL-2.0-or-later | Open-source features only. A commercial key can be supplied with `VITE_CKEDITOR_LICENSE_KEY` |
-| 10 | Mini App and bot in Uzbek and English, admin in English | Follows the Telegram language, can be switched in the app |
+| 9 | CKEditor 5 self-hosted under GPL-2.0-or-later | Open-source features only, so `apps/admin` is GPL-2.0-or-later. A commercial key can be supplied with `CKEDITOR_LICENSE_KEY` |
+| 10 | Mini App and bot in Uzbek and English, admin in Uzbek | Readers get their Telegram language and can switch it. The admin has one audience, the owner's team |
+| 11 | Each backup is restored into a scratch database before it counts | A dump that was never restored proves nothing |
+| 12 | HTTPS ends in a proxy in front of the stack, with an optional Caddy overlay | Works with or without an existing web server, and no domain is written in the code |

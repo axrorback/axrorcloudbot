@@ -202,9 +202,12 @@ describe("staff", () => {
   });
 
   it("records what happened and reports real health", async () => {
-    const logs = await asAdmin("/activity-logs?page_size=100");
-    const actions = new Set(logs.items.map((item) => item.action));
-    for (const action of ["article.published", "ticket.replied", "user.blocked"]) assert.ok(actions.has(action), action);
+    // Entries from Django arrive through a queue.
+    const logs = await until(async () => {
+      const answer = await asAdmin("/activity-logs?page_size=100");
+      const actions = new Set(answer.items.map((item) => item.action));
+      return ["article.published", "ticket.replied", "user.blocked"].every((action) => actions.has(action)) && answer;
+    }, "an action is missing from the activity log");
     assert.doesNotMatch(JSON.stringify(logs), /password-1|wrong-password/);
     const health = await asAdmin("/system/health");
     const broken = health.services.filter((service) => service.status === "error");
