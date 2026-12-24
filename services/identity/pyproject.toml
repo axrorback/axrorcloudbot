@@ -1,0 +1,39 @@
+[project]
+name = "identity"
+version = "1.0.0"
+description = "Identity service: users, roles, sessions and Telegram authentication"
+requires-python = ">=3.14"
+dependencies = [
+  "django>=6.1.4,<6.2",
+  "djangorestframework>=3.18.3,<4",
+  "drf-spectacular>=0.30,<0.31",
+  "django-cors-headers>=4.9,<5",
+  "psycopg[binary,pool]>=3.3.11,<4",
+  "redis>=8.2,<9",
+  "pyjwt>=2.15,<3",
+  "argon2-cffi>=25.1,<26",
+  "gunicorn>=27,<28",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "pytest-django>=4.14,<5", "ruff>=0.17,<0.18"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ", "SIM", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

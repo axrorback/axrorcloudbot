@@ -1,0 +1,1305 @@
+openapi: 3.0.3
+info:
+  title: Identity API
+  version: 1.0.0
+  description: Users, roles, sessions and Telegram authentication.
+paths:
+  /identity/v1/admin/roles:
+    get:
+      operationId: identity_v1_admin_roles_list
+      description: Roles and the permissions they carry.
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleInfo'
+          description: ''
+  /identity/v1/admin/staff:
+    get:
+      operationId: identity_v1_admin_staff_list
+      description: Active staff members, for assignment lists.
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Staff'
+          description: ''
+    post:
+      operationId: identity_v1_admin_staff_create
+      description: Create a dashboard account.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStaff'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/admin/users:
+    get:
+      operationId: identity_v1_admin_users_list
+      description: Search and filter users.
+      parameters:
+      - in: query
+        name: ordering
+        schema:
+          enum:
+          - -date_joined
+          - date_joined
+          - -last_activity
+          - last_activity
+          type: string
+          default: -date_joined
+          minLength: 1
+        description: |-
+          * `-date_joined` - -date_joined
+          * `date_joined` - date_joined
+          * `-last_activity` - -last_activity
+          * `last_activity` - last_activity
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: role
+        schema:
+          enum:
+          - user
+          - support_manager
+          - editor
+          - admin
+          - super_admin
+          type: string
+          minLength: 1
+        description: |-
+          * `user` - User
+          * `support_manager` - Support manager
+          * `editor` - Editor
+          * `admin` - Admin
+          * `super_admin` - Super admin
+      - in: query
+        name: status
+        schema:
+          enum:
+          - active
+          - blocked
+          type: string
+          minLength: 1
+        description: |-
+          * `active` - Active
+          * `blocked` - Blocked
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminUserList'
+          description: ''
+  /identity/v1/admin/users/{id}:
+    get:
+      operationId: identity_v1_admin_users_retrieve
+      description: One user with Telegram profile information.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/admin/users/{id}/block:
+    post:
+      operationId: identity_v1_admin_users_block_create
+      description: Block a user and end all their sessions immediately.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Block'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/admin/users/{id}/credentials:
+    post:
+      operationId: identity_v1_admin_users_credentials_create
+      description: Set the dashboard login of a staff member.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/admin/users/{id}/role:
+    patch:
+      operationId: identity_v1_admin_users_role_partial_update
+      description: Change a user's role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRole'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/admin/users/{id}/unblock:
+    post:
+      operationId: identity_v1_admin_users_unblock_create
+      description: Unblock a user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /identity/v1/auth/admin/login:
+    post:
+      operationId: identity_v1_auth_admin_login_create
+      description: Sign in to the admin dashboard.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLogin'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /identity/v1/auth/logout:
+    post:
+      operationId: identity_v1_auth_logout_create
+      description: Close the session behind the refresh cookie.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Client'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /identity/v1/auth/refresh:
+    post:
+      operationId: identity_v1_auth_refresh_create
+      description: Exchange the refresh cookie for a new access token.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Client'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /identity/v1/auth/telegram/miniapp:
+    post:
+      operationId: identity_v1_auth_telegram_miniapp_create
+      description: Sign in with raw Telegram Mini App initData.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MiniAppLogin'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /identity/v1/auth/telegram/widget:
+    post:
+      operationId: identity_v1_auth_telegram_widget_create
+      description: Sign in from a normal browser with the Telegram Login Widget.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WidgetLogin'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+          description: ''
+  /identity/v1/me:
+    get:
+      operationId: identity_v1_me_retrieve
+      description: The signed-in user.
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+    patch:
+      operationId: identity_v1_me_partial_update
+      description: Change the interface language.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdate'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /identity/v1/me/password:
+    post:
+      operationId: identity_v1_me_password_create
+      description: Change the own dashboard password and close all other sessions.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /identity/v1/me/preferences:
+    get:
+      operationId: identity_v1_me_preferences_retrieve
+      description: Reading preferences, or null when the user never changed them.
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferencesResponse'
+          description: ''
+    put:
+      operationId: identity_v1_me_preferences_update
+      description: Replace the reading preferences.
+      tags:
+      - identity
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadingPreferences'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferencesResponse'
+          description: ''
+  /identity/v1/me/sessions:
+    get:
+      operationId: identity_v1_me_sessions_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionList'
+          description: ''
+  /identity/v1/me/sessions/{session_id}:
+    delete:
+      operationId: identity_v1_me_sessions_destroy
+      description: Close one of the own sessions.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - identity
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /internal/v1/users/{id}:
+    get:
+      operationId: internal_v1_users_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - internal
+      security:
+      - internalToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InternalUser'
+          description: ''
+  /internal/v1/users/{id}/delivery:
+    post:
+      operationId: internal_v1_users_delivery_create
+      description: Record whether Telegram lets the bot message this user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - internal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Delivery'
+        required: true
+      security:
+      - internalToken: []
+      responses:
+        '204':
+          description: No response body
+  /internal/v1/users/batch:
+    post:
+      operationId: internal_v1_users_batch_create
+      description: Up to 200 users by id. Unknown ids are left out.
+      tags:
+      - internal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+        required: true
+      security:
+      - internalToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InternalUser'
+          description: ''
+  /internal/v1/users/search:
+    get:
+      operationId: internal_v1_users_search_retrieve
+      description: Ids of at most 200 users matching a name, username or Telegram
+        ID.
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+        required: true
+      tags:
+      - internal
+      security:
+      - internalToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserIds'
+          description: ''
+  /internal/v1/users/stats:
+    get:
+      operationId: internal_v1_users_stats_retrieve
+      description: User counts for the dashboard.
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 1
+          default: 30
+      tags:
+      - internal
+      security:
+      - internalToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+          description: ''
+  /internal/v1/users/sync:
+    post:
+      operationId: internal_v1_users_sync_create
+      description: Register or update a user who wrote to the bot.
+      tags:
+      - internal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Sync'
+        required: true
+      security:
+      - internalToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncResponse'
+          description: ''
+components:
+  schemas:
+    AccountStatusEnum:
+      enum:
+      - active
+      - blocked
+      type: string
+      description: |-
+        * `active` - Active
+        * `blocked` - Blocked
+    AdminLogin:
+      type: object
+      properties:
+        username:
+          type: string
+          maxLength: 64
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 256
+      required:
+      - password
+      - username
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        telegram_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        telegram_username:
+          type: string
+          readOnly: true
+        telegram_language:
+          type: string
+          readOnly: true
+        is_premium:
+          type: boolean
+          readOnly: true
+        photo_url:
+          type: string
+          format: uri
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AccountStatusEnum'
+          readOnly: true
+        blocked_reason:
+          type: string
+          readOnly: true
+        can_receive_messages:
+          type: boolean
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        last_activity:
+          type: string
+          format: date-time
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - blocked_reason
+      - can_receive_messages
+      - date_joined
+      - display_name
+      - first_name
+      - id
+      - is_premium
+      - last_activity
+      - last_login
+      - last_name
+      - photo_url
+      - role
+      - status
+      - telegram_id
+      - telegram_language
+      - telegram_username
+      - username
+    Batch:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+      required:
+      - ids
+    Block:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 255
+    Client:
+      type: object
+      properties:
+        client:
+          $ref: '#/components/schemas/ClientEnum'
+      required:
+      - client
+    ClientEnum:
+      enum:
+      - miniapp
+      - admin
+      type: string
+      description: |-
+        * `miniapp` - Mini App
+        * `admin` - Admin dashboard
+    CreateStaff:
+      type: object
+      properties:
+        username:
+          type: string
+          pattern: ^[A-Za-z0-9_.-]{3,64}$
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 256
+        first_name:
+          type: string
+          maxLength: 128
+        last_name:
+          type: string
+          maxLength: 128
+        role:
+          $ref: '#/components/schemas/CreateStaffRoleEnum'
+      required:
+      - first_name
+      - password
+      - role
+      - username
+    CreateStaffRoleEnum:
+      enum:
+      - support_manager
+      - editor
+      - admin
+      - super_admin
+      type: string
+      description: |-
+        * `support_manager` - Support manager
+        * `editor` - Editor
+        * `admin` - Admin
+        * `super_admin` - Super admin
+    Credentials:
+      type: object
+      properties:
+        username:
+          type: string
+          pattern: ^[A-Za-z0-9_.-]{3,64}$
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 256
+      required:
+      - password
+      - username
+    DayCount:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        count:
+          type: integer
+      required:
+      - count
+      - day
+    Delivery:
+      type: object
+      properties:
+        can_receive_messages:
+          type: boolean
+      required:
+      - can_receive_messages
+    FontFamilyEnum:
+      enum:
+      - serif
+      - sans
+      - mono
+      - system
+      type: string
+      description: |-
+        * `serif` - serif
+        * `sans` - sans
+        * `mono` - mono
+        * `system` - system
+    InternalUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        telegram_id:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+          nullable: true
+        display_name:
+          type: string
+          readOnly: true
+        telegram_username:
+          type: string
+          maxLength: 64
+        photo_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 512
+          - type: string
+            maxLength: 0
+        language:
+          type: string
+          readOnly: true
+          default: uz
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        status:
+          $ref: '#/components/schemas/AccountStatusEnum'
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        can_receive_messages:
+          type: boolean
+      required:
+      - display_name
+      - id
+      - language
+      - permissions
+    LanguageEnum:
+      enum:
+      - uz
+      - en
+      type: string
+      description: |-
+        * `uz` - O'zbekcha
+        * `en` - English
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          nullable: true
+        telegram_username:
+          type: string
+          readOnly: true
+        photo_url:
+          type: string
+          format: uri
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        language:
+          type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - date_joined
+      - display_name
+      - first_name
+      - id
+      - language
+      - last_name
+      - permissions
+      - photo_url
+      - role
+      - telegram_username
+      - username
+    MiniAppLogin:
+      type: object
+      properties:
+        init_data:
+          type: string
+          maxLength: 8192
+      required:
+      - init_data
+    PaginatedAdminUserList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+    PaginatedSessionList:
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+    PasswordChange:
+      type: object
+      properties:
+        current_password:
+          type: string
+          maxLength: 256
+        new_password:
+          type: string
+          maxLength: 256
+      required:
+      - current_password
+      - new_password
+    PatchedProfileUpdate:
+      type: object
+      properties:
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+    PatchedRole:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+    PreferencesResponse:
+      type: object
+      properties:
+        preferences:
+          allOf:
+          - $ref: '#/components/schemas/ReadingPreferences'
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - preferences
+      - updated_at
+    ReadingPreferences:
+      type: object
+      properties:
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
+        font_family:
+          $ref: '#/components/schemas/FontFamilyEnum'
+        font_size:
+          type: integer
+          maximum: 28
+          minimum: 14
+        line_height:
+          type: number
+          format: double
+          maximum: 2.4
+          minimum: 1.3
+        paragraph_spacing:
+          type: number
+          format: double
+          maximum: 3
+          minimum: 0.5
+        content_width:
+          type: integer
+          maximum: 100
+          minimum: 45
+        text_align:
+          $ref: '#/components/schemas/TextAlignEnum'
+        background_color:
+          type: string
+          nullable: true
+          pattern: ^#[0-9a-fA-F]{6}$
+        text_color:
+          type: string
+          nullable: true
+          pattern: ^#[0-9a-fA-F]{6}$
+        accent_color:
+          type: string
+          nullable: true
+          pattern: ^#[0-9a-fA-F]{6}$
+      required:
+      - accent_color
+      - background_color
+      - content_width
+      - font_family
+      - font_size
+      - line_height
+      - paragraph_spacing
+      - text_align
+      - text_color
+      - theme
+    RoleEnum:
+      enum:
+      - user
+      - support_manager
+      - editor
+      - admin
+      - super_admin
+      type: string
+      description: |-
+        * `user` - User
+        * `support_manager` - Support manager
+        * `editor` - Editor
+        * `admin` - Admin
+        * `super_admin` - Super admin
+    RoleInfo:
+      type: object
+      properties:
+        role:
+          type: string
+        label:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+      - label
+      - permissions
+      - role
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        client:
+          $ref: '#/components/schemas/ClientEnum'
+        created_at:
+          type: string
+          format: date-time
+        rotated_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        ip:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          maxLength: 255
+        current:
+          type: boolean
+          readOnly: true
+      required:
+      - client
+      - current
+      - expires_at
+      - id
+    Staff:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - permissions
+    Stats:
+      type: object
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+          description: Active within the requested number of days
+        active_today:
+          type: integer
+        new:
+          type: integer
+          description: Registered within the requested number of days
+        blocked:
+          type: integer
+        registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+      required:
+      - active
+      - active_today
+      - blocked
+      - new
+      - registrations
+      - total
+    Sync:
+      type: object
+      properties:
+        telegram_id:
+          type: integer
+          minimum: 1
+        first_name:
+          type: string
+          default: ''
+          maxLength: 128
+        last_name:
+          type: string
+          default: ''
+          maxLength: 128
+        username:
+          type: string
+          default: ''
+          maxLength: 64
+        language_code:
+          type: string
+          default: ''
+          maxLength: 16
+        is_premium:
+          type: boolean
+          default: false
+      required:
+      - telegram_id
+    SyncResponse:
+      type: object
+      properties:
+        created:
+          type: boolean
+        user:
+          $ref: '#/components/schemas/InternalUser'
+      required:
+      - created
+      - user
+    TextAlignEnum:
+      enum:
+      - left
+      - justify
+      type: string
+      description: |-
+        * `left` - left
+        * `justify` - justify
+    ThemeEnum:
+      enum:
+      - light
+      - dark
+      - system
+      type: string
+      description: |-
+        * `light` - light
+        * `dark` - dark
+        * `system` - system
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        expires_in:
+          type: integer
+        user:
+          $ref: '#/components/schemas/Me'
+      required:
+      - access_token
+      - expires_in
+      - user
+    UserIds:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - ids
+    WidgetLogin:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        first_name:
+          type: string
+        last_name:
+          type: string
+        username:
+          type: string
+        photo_url:
+          type: string
+        auth_date:
+          type: integer
+          minimum: 1
+        hash:
+          type: string
+          maxLength: 64
+      required:
+      - auth_date
+      - hash
+      - id
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    internalToken:
+      type: http
+      scheme: bearer
+      description: Per-service token, together with the X-Service-Name header.
