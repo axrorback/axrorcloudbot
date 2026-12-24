@@ -68,6 +68,7 @@ x-platform: &platform
     MEDIA_STORAGE: ${MEDIA_STORAGE:-local}
     MEDIA_ROOT: ${MEDIA_ROOT:-/var/lib/platform/media}
     MEDIA_MAX_IMAGE_MB: ${MEDIA_MAX_IMAGE_MB:-10}
+    MEDIA_MAX_FILE_MB: ${MEDIA_MAX_FILE_MB:-50}
     ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-15}
     S3_ENDPOINT: ${S3_ENDPOINT:-}
     S3_REGION: ${S3_REGION:-us-east-1}
@@ -231,6 +232,7 @@ services:
       BOT_UPSTREAM: bot:${BOT_WEBHOOK_PORT:-8070}
       REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?set TELEGRAM_BOT_USERNAME}
+      ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-15}
     ports: ["${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT}:${WEB_PORT}"]
     networks: [app]
     depends_on:
