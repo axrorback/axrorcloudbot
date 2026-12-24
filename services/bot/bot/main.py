@@ -15,7 +15,7 @@ from aiohttp import web
 from redis.asyncio import Redis
 
 from bot import config as configuration
-from bot import logs
+from bot import logs, notifications
 from bot.config import Config, ConfigError
 from bot.handlers import build_router
 from bot.identity import IdentityClient
@@ -67,8 +67,29 @@ async def configure_telegram(bot: Bot, config: Config, updates: list[str]) -> No
             delay = min(delay * 2, 60)
 
 
+async def poll_updates(bot: Bot, dispatcher: Dispatcher, updates: list[str]) -> None:
+    """Long polling. aiogram gives up when Telegram is down at the start; this does not."""
+    while True:
+        try:
+            await dispatcher.start_polling(
+                bot, allowed_updates=updates, handle_signals=False, close_bot_session=False
+            )
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning("polling failed, retrying: %s", type(exc).__name__)
+            await asyncio.sleep(5)
+
+
 async def run(config: Config) -> None:
-    redis = Redis.from_url(config.redis_url, decode_responses=True, socket_connect_timeout=5)
+    redis = Redis.from_url(
+        config.redis_url,
+        decode_responses=True,
+        socket_connect_timeout=5,
+        # Must exceed the time the notification loop blocks while it waits for work.
+        socket_timeout=notifications.BLOCK_MS / 1000 + 10,
+    )
     await redis.ping()
     logging.getLogger().addHandler(logs.SystemEventHandler(redis))
     bot = Bot(
@@ -106,10 +127,7 @@ async def run(config: Config) -> None:
             asyncio.create_task(configure_telegram(bot, config, updates)),
         ]
         if config.mode == "polling":
-            polling = dispatcher.start_polling(
-                bot, allowed_updates=updates, handle_signals=False, close_bot_session=False
-            )
-            tasks.append(asyncio.create_task(polling))
+            tasks.append(asyncio.create_task(poll_updates(bot, dispatcher, updates)))
         logger.info("bot started", extra={"mode": config.mode, "port": config.port})
         await stop.wait()
 

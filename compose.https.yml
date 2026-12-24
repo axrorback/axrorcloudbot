@@ -1,0 +1,33 @@
+# HTTPS overlay for a server without its own reverse proxy:
+#   docker compose -f compose.yml -f compose.https.yml up -d
+# Both PUBLIC_*_URL names must already point to this server.
+services:
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+    environment:
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?set PUBLIC_WEB_URL}
+      PUBLIC_ADMIN_URL: ${PUBLIC_ADMIN_URL:?set PUBLIC_ADMIN_URL}
+      WEB_PORT: ${WEB_PORT}
+      ADMIN_WEB_PORT: ${ADMIN_WEB_PORT}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/reverse-proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [app]
+    depends_on: [miniapp, admin]
+    deploy: { resources: { limits: { memory: 256m } } }
+
+volumes:
+  caddy-data:
+  caddy-config:

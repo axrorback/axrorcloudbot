@@ -219,7 +219,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-    deploy: { resources: { limits: { memory: 256m } } }
+    deploy: { resources: { limits: { memory: 384m } } }
 
   miniapp:
     <<: *hardened

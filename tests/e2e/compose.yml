@@ -1,0 +1,14 @@
+# Added to compose.yml for end-to-end tests: a fake Telegram, so no real bot is needed.
+services:
+  telegram:
+    image: node:22-trixie-slim
+    command: ["node", "/app/server.mjs"]
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+    volumes: ["./tests/e2e/fake-telegram.mjs:/app/server.mjs:ro"]
+    ports: ["127.0.0.1:8099:8099"]
+    networks: [app]
+  bot:
+    environment:
+      BOT_MODE: polling
+      TELEGRAM_API_URL: http://telegram:8099

@@ -1,0 +1,20 @@
+# Used by compose.https.yml. Caddy obtains and renews the certificates by itself.
+{
+	admin off
+}
+
+(common) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+}
+
+{$PUBLIC_WEB_URL} {
+	import common
+	reverse_proxy miniapp:{$WEB_PORT}
+}
+
+{$PUBLIC_ADMIN_URL} {
+	import common
+	reverse_proxy admin:{$ADMIN_WEB_PORT}
+}

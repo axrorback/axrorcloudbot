@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 STREAM = "platform:notifications"
 GROUP = "bot"
+BLOCK_MS = 5000
 SENT_TTL = 7 * 24 * 3600
 MAX_ATTEMPTS = 20
 RETRY_IDLE_MS = 30_000
@@ -61,7 +62,7 @@ class Notifier:
         delay = 1
         while True:
             try:
-                await self.poll(block_ms=5000)
+                await self.poll(block_ms=BLOCK_MS)
                 delay = 1
             except asyncio.CancelledError:
                 raise
