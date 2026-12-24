@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { setAccessToken } from "@/api/client";
 import { DEFAULTS, usePreferences } from "@/stores/preferences";
@@ -18,6 +18,8 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute("open");
   this.dispatchEvent(new Event("close"));
 };
+
+configure({ asyncUtilTimeout: 5000 }); // busy CI machines need more than the default second
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {

@@ -2,8 +2,8 @@
 import { createHmac } from "node:crypto";
 
 export const env = {
-  site: process.env.E2E_SITE_URL ?? "http://127.0.0.1:8080",
-  admin: process.env.E2E_ADMIN_URL ?? "http://127.0.0.1:8081",
+  site: process.env.E2E_SITE_URL ?? "http://localhost:8080",
+  admin: process.env.E2E_ADMIN_URL ?? "http://localhost:8081",
   telegram: process.env.E2E_TELEGRAM_URL ?? "http://127.0.0.1:8099",
   botToken: process.env.TELEGRAM_BOT_TOKEN,
   username: process.env.E2E_ADMIN_USERNAME ?? "e2e-admin",
