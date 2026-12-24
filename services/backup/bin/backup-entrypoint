@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fixes ownership of the mounted directories, then drops root.
+set -euo pipefail
+if [[ $(id -u) == 0 ]]; then
+  chown postgres:postgres /backups /status
+  exec gosu postgres "$0" "$@"
+fi
+source backup-lib
+validate_config
+exec "$@"

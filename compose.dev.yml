@@ -1,0 +1,13 @@
+# Development overlay: publishes the backing services and APIs on loopback.
+#   docker compose -f compose.yml -f compose.dev.yml up --build
+services:
+  postgres:
+    networks: [data, app]
+    ports: ["127.0.0.1:${DEV_POSTGRES_PORT:-5432}:5432"]
+  redis:
+    networks: [data, app]
+    ports: ["127.0.0.1:${DEV_REDIS_PORT:-6379}:6379"]
+  identity:
+    ports: ["127.0.0.1:${DJANGO_PORT:-8000}:${DJANGO_PORT:-8000}"]
+  platform:
+    ports: ["127.0.0.1:${GO_API_PORT:-8090}:${GO_API_PORT:-8090}"]
