@@ -1,0 +1,40 @@
+# secrets
+.env
+.env.*
+!.env.example
+!.env.development.example
+!.env.production.example
+*.pem
+*.key
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# go
+/services/go-api/bin/
+*.test
+*.out
+
+# node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# runtime data
+/media/
+/backups/
+/var/
+*.dump
+*.dump.age
+
+# editors
+.idea/
+.vscode/
+.DS_Store
