@@ -37,7 +37,11 @@ pass "restore brings the rows back ($before)"
 
 compose up -d --no-build --wait platform identity >/dev/null 2>&1 || fail "services are healthy after the restore"
 compose start "${app[@]}" >/dev/null 2>&1
-articles=$(compose exec -T miniapp wget -qO- "http://127.0.0.1:8080/api/v1/articles")
+# nginx needs a moment to look up the restarted containers.
+for _ in {1..20}; do
+  articles=$(compose exec -T miniapp wget -qO- "http://127.0.0.1:8080/api/v1/articles" 2>/dev/null) && break
+  sleep 1
+done
 [[ $articles == *'"items":[{'* ]] || fail "the restored site serves articles"
 pass "the restored site serves articles with the application's own database roles"
 

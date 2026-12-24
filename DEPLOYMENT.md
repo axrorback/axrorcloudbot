@@ -100,8 +100,8 @@ docker image prune -f
 Migrations run in their own containers before the services start. If one fails, the new
 services do not start; read `docker compose logs platform-migrate identity-migrate`.
 Going back to an older version after a migration means restoring the backup, see
-[BACKUP_RESTORE.md](BACKUP_RESTORE.md). A short interruption is normal, as each service
-has one instance.
+[BACKUP_RESTORE.md](BACKUP_RESTORE.md). Expect the site to be
+unavailable for some seconds, as each service has one instance.
 
 ## Monitoring and logs
 

@@ -1,4 +1,4 @@
-resolver ${DNS_RESOLVER} valid=10s ipv6=off;
+resolver ${DNS_RESOLVER} valid=3s ipv6=off;
 
 upstream identity {
     zone identity 64k;
