@@ -9,7 +9,12 @@ while read -r name; do unset "$name"; done < <(sed -nE 's/^([A-Z0-9_]+)=.*/\1/p'
 
 work=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=axrorcloud-e2e COMPOSE_ENV_FILES=$work/.env COMPOSE_FILE=compose.yml:tests/e2e/compose.yml
-clean() { docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true; rm -rf "$work"; }
+clean() {
+  # The backups belong to the container's user, so a container has to delete them.
+  docker compose run --rm --no-deps -T --entrypoint sh backup -c 'rm -rf /backups/*' >/dev/null 2>&1 || true
+  docker compose down --volumes --remove-orphans >/dev/null 2>&1 || true
+  rm -rf "$work" || true
+}
 trap clean EXIT
 
 scripts/generate-env.sh --dev "$work/.env" >/dev/null
@@ -18,7 +23,7 @@ sed -i -e 's/^TELEGRAM_BOT_TOKEN=.*/TELEGRAM_BOT_TOKEN=123456789:AAtest-token-fo
   -e 's/^TELEGRAM_ADMIN_ID=.*/TELEGRAM_ADMIN_ID=1000001/' \
   -e "s#^BACKUP_STORAGE_PATH=.*#BACKUP_STORAGE_PATH=$work/backups#" "$work/.env"
 set -a
-# shellcheck disable=SC1091
+# shellcheck source=/dev/null
 source <(grep -E '^TELEGRAM_(BOT_TOKEN|ADMIN_ID)=' "$work/.env")
 set +a
 
