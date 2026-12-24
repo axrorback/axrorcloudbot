@@ -37,7 +37,8 @@ pass "restore brings the rows back ($before)"
 
 compose up -d --no-build --wait platform identity >/dev/null 2>&1 || fail "services are healthy after the restore"
 compose start "${app[@]}" >/dev/null 2>&1
-compose exec -T miniapp wget -qO- "http://127.0.0.1:8080/api/v1/articles" | grep -q '"items":\[{' || fail "the restored site serves articles"
+articles=$(compose exec -T miniapp wget -qO- "http://127.0.0.1:8080/api/v1/articles")
+[[ $articles == *'"items":[{'* ]] || fail "the restored site serves articles"
 pass "the restored site serves articles with the application's own database roles"
 
 compose exec -T -u postgres backup bash -c 'cp "/backups/$1" /tmp/bad.dump && printf X | dd of=/tmp/bad.dump bs=1 seek=2000 conv=notrunc status=none && (cd /tmp && sed "s/$1/bad.dump/" "/backups/$1.sha256" >bad.dump.sha256)' _ "$file"
