@@ -1,0 +1,30 @@
+[project]
+name = "platform-bot"
+version = "1.0.0"
+description = "Telegram bot: entry point to the Mini App and notification delivery"
+requires-python = ">=3.14"
+dependencies = ["aiogram>=3.34,<4", "aiohttp>=3.14,<4", "redis>=8.2,<9"]
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "pytest-asyncio>=1.5,<2", "ruff>=0.17,<0.18"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC"]
+ignore = ["RUF001"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]

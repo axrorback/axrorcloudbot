@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Takes one backup: dump, integrity check, test restore, encryption, off-site copy,
+# retention. Any failing step makes the whole run fail and notifies the administrator.
+set -Eeuo pipefail
+source backup-lib
+
+exec 9>"$STATUS_DIR/.lock"
+flock -n 9 || { log error "another backup is already running" >&2; exit 75; }
+
+started=$(date -u +%FT%TZ)
+work=$(mktemp -d "$BACKUP_DIR/.work.XXXXXX")
+step=start
+
+on_exit() {
+  local code=$?
+  rm -rf "$work"
+  ((code == 0)) && return
+  local message="backup failed at step: $step"
+  log error "$message"
+  update_status "$(jq -cn --arg e "$message" --arg s "$started" --arg f "$(date -u +%FT%TZ)" \
+    '{state:"failed",error:$e,started_at:$s,finished_at:$f}')"
+  add_history "$(jq -cn --arg e "$message" --arg f "$(date -u +%FT%TZ)" '{ok:false,finished_at:$f,error:$e}')"
+  notify_failure "$message"
+}
+trap on_exit EXIT
+
+name="${POSTGRES_DB}_$(date +%Y-%m-%d_%H-%M-%S).dump"
+log info "backup started: $name"
+update_status "$(jq -cn --arg s "$started" '{state:"running",started_at:$s,enabled:true}')"
+
+step="pg_dump"
+pg_dump --format=custom --compress=zstd:6 --dbname="$POSTGRES_DB" --file="$work/$name"
+
+step="integrity check"
+pg_restore --list "$work/$name" >/dev/null
+
+verified=null
+if [[ $BACKUP_VERIFY == true ]]; then
+  step="test restore"
+  backup-verify "$work/$name"
+  verified="\"$(date -u +%FT%TZ)\""
+fi
+
+final=$name
+if [[ -n ${BACKUP_AGE_RECIPIENT:-} ]]; then
+  step="encryption"
+  age --encrypt -r "$BACKUP_AGE_RECIPIENT" -o "$work/$name.age" "$work/$name"
+  final=$name.age
+fi
+
+step="storing"
+size=$(stat -c %s "$work/$final")
+(cd "$work" && sha256sum "$final" >"$final.sha256")
+chmod 0600 "$work/$final"
+mv "$work/$final" "$work/$final.sha256" "$BACKUP_DIR/"
+
+if [[ -n ${BACKUP_RCLONE_REMOTE:-} ]]; then
+  step="off-site copy"
+  rclone copy --config "${RCLONE_CONFIG:-/etc/rclone.conf}" "$BACKUP_DIR" "$BACKUP_RCLONE_REMOTE" \
+    --include "$final" --include "$final.sha256"
+fi
+
+# Retention only runs after a good backup, so a broken job cannot delete the last copies.
+step="retention"
+find "$BACKUP_DIR" -maxdepth 1 -type f -name "${POSTGRES_DB}_*.dump*" -mtime "+$BACKUP_RETENTION_DAYS" -print -delete |
+  while read -r old; do log info "removed expired backup: $(basename "$old")"; done
+
+finished=$(date -u +%FT%TZ)
+update_status "$(jq -cn --arg s "$started" --arg f "$finished" --arg file "$final" --argjson size "$size" \
+  --argjson verified "$verified" --argjson enc "$([[ $final == *.age ]] && echo true || echo false)" \
+  --argjson remote "$([[ -n ${BACKUP_RCLONE_REMOTE:-} ]] && echo true || echo false)" \
+  --argjson retention "$BACKUP_RETENTION_DAYS" \
+  '{state:"ok",error:null,started_at:$s,finished_at:$f,last_success_at:$f,file:$file,size_bytes:$size,
+    last_verified_at:$verified,encrypted:$enc,offsite:$remote,retention_days:$retention}')"
+add_history "$(jq -cn --arg f "$finished" --arg file "$final" --argjson size "$size" '{ok:true,finished_at:$f,file:$file,size_bytes:$size}')"
+log info "backup finished: $final ($size bytes)"

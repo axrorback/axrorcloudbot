@@ -1,0 +1,107 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+
+permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Throwaway values for test databases that live only inside a job.
+env:
+  APP_ENV: test
+  DJANGO_SECRET_KEY: test-django-secret-key-0123456789abcdef
+  JWT_SECRET_KEY: test-jwt-secret-key-0123456789abcdefgh
+  INTERNAL_TOKEN_PLATFORM: test-internal-platform-0123456789abcdef
+  INTERNAL_TOKEN_BOT: test-internal-bot-0123456789abcdefghijk
+  TELEGRAM_BOT_TOKEN: 123456789:AAtest-token-for-automated-tests-only
+  CSRF_TRUSTED_ORIGINS: http://localhost:8080
+  POSTGRES_HOST: 127.0.0.1
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: platform
+  IDENTITY_DB_USER: postgres
+  IDENTITY_DB_PASSWORD: test
+  PLATFORM_DB_USER: postgres
+  PLATFORM_DB_PASSWORD: test
+  REDIS_HOST: 127.0.0.1
+  REDIS_PORT: "6379"
+
+jobs:
+  python:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { service: [identity, bot] }
+    services: &backing
+      postgres:
+        image: postgres:17-trixie
+        env: { POSTGRES_PASSWORD: test, POSTGRES_DB: platform }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-retries 20
+      redis:
+        image: redis:8-trixie
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+    defaults: { run: { working-directory: "services/${{ matrix.service }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest
+      - name: Migrations and OpenAPI are up to date
+        if: matrix.service == 'identity'
+        run: |
+          uv run python manage.py makemigrations --check --dry-run
+          uv run python manage.py spectacular --file ../../docs/openapi/identity.yaml
+          git diff --exit-code ../../docs/openapi
+
+  go:
+    name: platform
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *backing
+    defaults: { run: { working-directory: services/go-api } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: services/go-api/go.mod
+          cache-dependency-path: services/go-api/go.sum
+      - run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  web:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { app: [miniapp, admin] }
+    defaults: { run: { working-directory: "apps/${{ matrix.app }}" } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: whole stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: shellcheck -S warning -x -P services/backup/bin scripts/*.sh tests/e2e/*.sh services/backup/bin/* deploy/postgres/init/*.sh
+      - run: tests/e2e/run.sh

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Runs backup-now every day at BACKUP_SCHEDULE. Catches up when a day was missed.
+set -Eeuo pipefail
+source backup-lib
+
+trap 'exit 0' TERM INT
+pause() { sleep "$1" & wait $!; }
+
+if [[ $BACKUP_ENABLED != true ]]; then
+  log warning "backups are disabled"
+  update_status '{"enabled":false,"state":"disabled","next_run_at":null}'
+  while true; do touch "$STATUS_DIR/.heartbeat"; pause 30; done
+fi
+
+next_run() {
+  local at
+  at=$(date -d "today $BACKUP_SCHEDULE" +%s)
+  (($(date +%s) < at)) || at=$(date -d "tomorrow $BACKUP_SCHEDULE" +%s)
+  echo "$at"
+}
+
+last=$(jq -r '.last_success_at // empty' "$STATUS_FILE" 2>/dev/null || true)
+if [[ -z $last ]] || (($(date +%s) - $(date -d "$last" +%s) > 86400)); then
+  log info "no successful backup in the last 24 hours, running one now"
+  until pg_isready -q -d "$POSTGRES_DB"; do touch "$STATUS_DIR/.heartbeat"; pause 3; done
+  backup-now & wait $! || true
+fi
+
+while true; do
+  at=$(next_run)
+  update_status "$(jq -cn --arg n "$(date -u -d "@$at" +%FT%TZ)" '{enabled:true,next_run_at:$n}')"
+  log info "next backup at $(date -d "@$at" '+%F %T %Z')"
+  while (($(date +%s) < at)); do
+    touch "$STATUS_DIR/.heartbeat"
+    left=$((at - $(date +%s)))
+    pause $((left < 30 ? (left > 0 ? left : 1) : 30))
+  done
+  backup-now & wait $! || true
+done

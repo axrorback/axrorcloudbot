@@ -1,0 +1,301 @@
+# Production stack. Only the two nginx servers publish ports.
+name: axrorcloud
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-hardened: &hardened
+  <<: *defaults
+  read_only: true
+  cap_drop: [ALL]
+  tmpfs: ["/tmp:size=128m,mode=1777"]
+
+x-common-env: &common-env
+  APP_ENV: ${APP_ENV:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  TZ: ${TZ:-UTC}
+  REDIS_HOST: ${REDIS_HOST:-redis}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+
+x-db-env: &db-env
+  POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+
+x-identity: &identity
+  <<: *hardened
+  build: ./services/identity
+  image: axrorcloud/identity:${IMAGE_TAG:-latest}
+  environment: &identity-env
+    <<: [*common-env, *db-env]
+    IDENTITY_DB_USER: ${IDENTITY_DB_USER:?set IDENTITY_DB_USER}
+    IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD:?set IDENTITY_DB_PASSWORD}
+    DB_MAX_CONNS: ${DB_MAX_CONNS:-10}
+    DJANGO_PORT: ${DJANGO_PORT:-8000}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
+    JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-600}
+    MINIAPP_SESSION_DAYS: ${MINIAPP_SESSION_DAYS:-30}
+    ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-12}
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?set TELEGRAM_BOT_TOKEN}
+    TELEGRAM_INIT_DATA_MAX_AGE_SECONDS: ${TELEGRAM_INIT_DATA_MAX_AGE_SECONDS:-86400}
+    INTERNAL_TOKEN_PLATFORM: ${INTERNAL_TOKEN_PLATFORM:?set INTERNAL_TOKEN_PLATFORM}
+    INTERNAL_TOKEN_BOT: ${INTERNAL_TOKEN_BOT:?set INTERNAL_TOKEN_BOT}
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+    CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:?set CSRF_TRUSTED_ORIGINS}
+
+x-platform: &platform
+  <<: *hardened
+  build: ./services/go-api
+  image: axrorcloud/platform:${IMAGE_TAG:-latest}
+  environment: &platform-env
+    <<: [*common-env, *db-env]
+    PLATFORM_DB_USER: ${PLATFORM_DB_USER:?set PLATFORM_DB_USER}
+    PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?set PLATFORM_DB_PASSWORD}
+    DB_MAX_CONNS: ${DB_MAX_CONNS:-10}
+    GO_API_PORT: ${GO_API_PORT:-8090}
+    JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY}
+    MEDIA_SIGNING_KEY: ${MEDIA_SIGNING_KEY:?set MEDIA_SIGNING_KEY}
+    INTERNAL_TOKEN_PLATFORM: ${INTERNAL_TOKEN_PLATFORM:?set INTERNAL_TOKEN_PLATFORM}
+    IDENTITY_URL: http://identity:${DJANGO_PORT:-8000}
+    BOT_HEALTH_URL: http://bot:${BOT_WEBHOOK_PORT:-8070}/readyz
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+    MEDIA_STORAGE: ${MEDIA_STORAGE:-local}
+    MEDIA_ROOT: ${MEDIA_ROOT:-/var/lib/platform/media}
+    MEDIA_MAX_IMAGE_MB: ${MEDIA_MAX_IMAGE_MB:-10}
+    MEDIA_MAX_FILE_MB: ${MEDIA_MAX_FILE_MB:-50}
+    ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-15}
+    S3_ENDPOINT: ${S3_ENDPOINT:-}
+    S3_REGION: ${S3_REGION:-us-east-1}
+    S3_BUCKET: ${S3_BUCKET:-}
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+    S3_USE_TLS: ${S3_USE_TLS:-true}
+    BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+    BACKUP_STATUS_PATH: /backup-status/status.json
+  volumes:
+    - media:${MEDIA_ROOT:-/var/lib/platform/media}
+    - backup-status:/backup-status:ro
+
+services:
+  postgres:
+    <<: *defaults
+    image: postgres:17-trixie
+    shm_size: 128m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      IDENTITY_DB_USER: ${IDENTITY_DB_USER}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      PLATFORM_DB_USER: ${PLATFORM_DB_USER}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    deploy: { resources: { limits: { memory: 1g } } }
+
+  redis:
+    <<: *defaults
+    image: redis:8-trixie
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    # The password goes through stdin so that it never shows in the process list.
+    command:
+      - sh
+      - -c
+      - |
+        printf 'requirepass %s\nappendonly yes\nmaxmemory 256mb\nmaxmemory-policy noeviction\n' "$$REDIS_PASSWORD" | exec redis-server -
+    volumes: ["redis-data:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  identity-migrate:
+    <<: *identity
+    command: ["migrate"]
+    restart: "no"
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  identity:
+    <<: *identity
+    command: ["serve"]
+    networks: [data, app]
+    depends_on:
+      identity-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "config.healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  identity-worker:
+    <<: *identity
+    command: ["worker"]
+    networks: [data]
+    depends_on:
+      identity-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  platform-migrate:
+    <<: *platform
+    command: ["/app/migrate"]
+    restart: "no"
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  platform:
+    <<: *platform
+    command: ["/app/api"]
+    networks: [data, app]
+    depends_on:
+      platform-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      identity: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy: { resources: { limits: { memory: 512m } } }
+
+  platform-worker:
+    <<: *platform
+    command: ["/app/worker"]
+    networks: [data, app]
+    depends_on:
+      platform-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 256m } } }
+
+  bot:
+    <<: *hardened
+    build: ./services/bot
+    image: axrorcloud/bot:${IMAGE_TAG:-latest}
+    environment:
+      <<: *common-env
+      BOT_MODE: ${BOT_MODE:-webhook}
+      BOT_WEBHOOK_PORT: ${BOT_WEBHOOK_PORT:-8070}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_ADMIN_ID: ${TELEGRAM_ADMIN_ID:?set TELEGRAM_ADMIN_ID}
+      TELEGRAM_API_URL: ${TELEGRAM_API_URL:-https://api.telegram.org}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?set PUBLIC_WEB_URL}
+      PUBLIC_ADMIN_URL: ${PUBLIC_ADMIN_URL:?set PUBLIC_ADMIN_URL}
+      IDENTITY_URL: http://identity:${DJANGO_PORT:-8000}
+      INTERNAL_TOKEN_BOT: ${INTERNAL_TOKEN_BOT}
+    networks: [data, app]
+    depends_on:
+      identity: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "bot.healthcheck"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy: { resources: { limits: { memory: 384m } } }
+
+  miniapp:
+    <<: *hardened
+    build: ./apps/miniapp
+    image: axrorcloud/miniapp:${IMAGE_TAG:-latest}
+    environment: &web-env
+      LISTEN_PORT: ${WEB_PORT:?set WEB_PORT}
+      IDENTITY_UPSTREAM: identity:${DJANGO_PORT:-8000}
+      PLATFORM_UPSTREAM: platform:${GO_API_PORT:-8090}
+      BOT_UPSTREAM: bot:${BOT_WEBHOOK_PORT:-8070}
+      REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:?set TELEGRAM_BOT_USERNAME}
+      ATTACHMENT_MAX_MB: ${ATTACHMENT_MAX_MB:-15}
+    ports: ["${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT}:${WEB_PORT}"]
+    networks: [app]
+    depends_on:
+      platform: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  admin:
+    <<: *hardened
+    build: ./apps/admin
+    image: axrorcloud/admin:${IMAGE_TAG:-latest}
+    environment:
+      LISTEN_PORT: ${ADMIN_WEB_PORT:?set ADMIN_WEB_PORT}
+      IDENTITY_UPSTREAM: identity:${DJANGO_PORT:-8000}
+      PLATFORM_UPSTREAM: platform:${GO_API_PORT:-8090}
+      REAL_IP_FROM: ${REAL_IP_FROM:-172.16.0.0/12}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:?set PUBLIC_WEB_URL}
+      CKEDITOR_LICENSE_KEY: ${CKEDITOR_LICENSE_KEY:-GPL}
+    ports: ["${WEB_BIND_ADDRESS:-127.0.0.1}:${ADMIN_WEB_PORT}:${ADMIN_WEB_PORT}"]
+    networks: [app]
+    depends_on:
+      platform: { condition: service_healthy }
+    deploy: { resources: { limits: { memory: 128m } } }
+
+  backup:
+    <<: *defaults
+    build: ./services/backup
+    image: axrorcloud/backup:${IMAGE_TAG:-latest}
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
+    environment:
+      <<: *db-env
+      TZ: ${TZ:-UTC}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-03:00}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_VERIFY: ${BACKUP_VERIFY:-true}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_RCLONE_REMOTE: ${BACKUP_RCLONE_REMOTE:-}
+      RCLONE_CONFIG: /etc/rclone.conf
+    volumes:
+      - ${BACKUP_STORAGE_PATH:-./backups}:/backups
+      - backup-status:/status
+      - ${BACKUP_RCLONE_CONFIG:-/dev/null}:/etc/rclone.conf:ro
+    # "edge" gives the optional off-site copy a route out; "data" has none.
+    networks: [data, edge]
+    depends_on:
+      # The first backup needs the schemas, otherwise verification rightly fails.
+      identity-migrate: { condition: service_completed_successfully }
+      platform-migrate: { condition: service_completed_successfully }
+    deploy: { resources: { limits: { memory: 512m } } }
+
+networks:
+  data: { internal: true }
+  app: {}
+  edge: {}
+
+volumes:
+  postgres-data:
+  redis-data:
+  media:
+  backup-status:

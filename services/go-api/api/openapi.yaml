@@ -1,0 +1,3150 @@
+openapi: 3.1.0
+info:
+  title: Platform API
+  version: 1.0.0
+  description: Articles, support, site content, statistics and monitoring. Conventions are described in API.md.
+servers:
+- url: /
+tags:
+- name: public
+- name: admin
+- name: internal
+paths:
+  /healthz:
+    get:
+      tags:
+      - internal
+      summary: Liveness
+      operationId: get_healthz
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        default:
+          $ref: '#/components/responses/Error'
+  /readyz:
+    get:
+      tags:
+      - internal
+      summary: Readiness, checks PostgreSQL and Redis
+      operationId: get_readyz
+      security: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/home:
+    get:
+      tags:
+      - public
+      summary: Home page data
+      operationId: get_home
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/profile:
+    get:
+      tags:
+      - public
+      summary: About me
+      operationId: get_profile
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/links:
+    get:
+      tags:
+      - public
+      summary: Links
+      operationId: get_links
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Links'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/categories:
+    get:
+      tags:
+      - public
+      summary: Categories
+      operationId: get_categories
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/tags:
+    get:
+      tags:
+      - public
+      summary: Tags
+      operationId: get_tags
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/articles:
+    get:
+      tags:
+      - public
+      summary: Published articles
+      operationId: get_articles
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: featured
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - latest
+          - popular
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ArticleCard'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/articles/{slug}:
+    get:
+      tags:
+      - public
+      summary: Read an article
+      operationId: get_articles_slug
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/articles/{slug}/view:
+    post:
+      tags:
+      - public
+      summary: Count a view
+      operationId: post_articles_slug_view
+      description: Works without signing in; a token adds personal data.
+      security:
+      - {}
+      - accessToken: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/media/{id}:
+    get:
+      tags:
+      - public
+      summary: Uploaded file behind a signed, expiring address
+      operationId: get_media_id
+      security: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: exp
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: sig
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: File
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/me/bookmarks:
+    get:
+      tags:
+      - public
+      summary: Bookmarks
+      operationId: get_me_bookmarks
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ArticleCard'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/me/bookmarks/{id}:
+    put:
+      tags:
+      - public
+      summary: Add a bookmark (article id)
+      operationId: put_me_bookmarks_id
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - public
+      summary: Remove a bookmark
+      operationId: delete_me_bookmarks_id
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/me/history:
+    get:
+      tags:
+      - public
+      summary: Reading history
+      operationId: get_me_history
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HistoryItem'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - public
+      summary: Clear the reading history
+      operationId: delete_me_history
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/me/history/{id}:
+    put:
+      tags:
+      - public
+      summary: Save reading progress (article id)
+      operationId: put_me_history_id
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressInput'
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/tickets:
+    get:
+      tags:
+      - public
+      summary: Own requests
+      operationId: get_tickets
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - new
+          - in_review
+          - in_progress
+          - waiting_for_user
+          - answered
+          - closed
+          - rejected
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ticket'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - public
+      summary: Submit a request
+      operationId: post_tickets
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketForm'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/tickets/{id}:
+    get:
+      tags:
+      - public
+      summary: Own request with its conversation
+      operationId: get_tickets_id
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/tickets/{id}/messages:
+    post:
+      tags:
+      - public
+      summary: Reply
+      operationId: post_tickets_id_messages
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MessageForm'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/tickets/{id}/close:
+    post:
+      tags:
+      - public
+      summary: Close an own request
+      operationId: post_tickets_id_close
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/attachments/{id}:
+    get:
+      tags:
+      - public
+      summary: Download an attachment. Owner or `tickets.view`
+      operationId: get_attachments_id
+      description: Requires a signed-in user.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: File
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/dashboard:
+    get:
+      tags:
+      - admin
+      summary: Overview numbers
+      operationId: get_admin_dashboard
+      description: Requires `dashboard.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles:
+    get:
+      tags:
+      - admin
+      summary: All articles
+      operationId: get_admin_articles
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - scheduled
+          - published
+      - name: visibility
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - public
+          - members
+          - private
+      - name: category_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: featured
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminArticle'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - admin
+      summary: Create a draft
+      operationId: post_admin_articles
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles/{id}:
+    get:
+      tags:
+      - admin
+      summary: One article with its body
+      operationId: get_admin_articles_id
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - admin
+      summary: Save an article
+      operationId: put_admin_articles_id
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArticleInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - admin
+      summary: Delete an article
+      operationId: delete_admin_articles_id
+      description: Requires `articles.delete`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles/{id}/preview:
+    get:
+      tags:
+      - admin
+      summary: What readers would see
+      operationId: get_admin_articles_id_preview
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArticleDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles/{id}/publish:
+    post:
+      tags:
+      - admin
+      summary: Publish
+      operationId: post_admin_articles_id_publish
+      description: Requires `articles.publish`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles/{id}/unpublish:
+    post:
+      tags:
+      - admin
+      summary: Unpublish
+      operationId: post_admin_articles_id_unpublish
+      description: Requires `articles.publish`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/articles/{id}/schedule:
+    post:
+      tags:
+      - admin
+      summary: Schedule publication
+      operationId: post_admin_articles_id_schedule
+      description: Requires `articles.publish`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminArticle'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/categories:
+    get:
+      tags:
+      - admin
+      summary: Categories with counts of all articles
+      operationId: get_admin_categories
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - admin
+      summary: Create
+      operationId: post_admin_categories
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/categories/{id}:
+    put:
+      tags:
+      - admin
+      summary: Change
+      operationId: put_admin_categories_id
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - admin
+      summary: Delete
+      operationId: delete_admin_categories_id
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/tags:
+    get:
+      tags:
+      - admin
+      summary: Tags with counts of all articles
+      operationId: get_admin_tags
+      description: Requires `articles.write`.
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - admin
+      summary: Create
+      operationId: post_admin_tags
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/tags/{id}:
+    put:
+      tags:
+      - admin
+      summary: Change
+      operationId: put_admin_tags_id
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+        default:
+          $ref: '#/components/responses/Error'
+    delete:
+      tags:
+      - admin
+      summary: Delete
+      operationId: delete_admin_tags_id
+      description: Requires `taxonomy.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/media:
+    get:
+      tags:
+      - admin
+      summary: Media library
+      operationId: get_admin_media
+      description: Requires `articles.write` or `content.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - image
+          - video
+          - audio
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Media'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      tags:
+      - admin
+      summary: Upload one file
+      operationId: post_admin_media
+      description: Requires `articles.write` or `content.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MediaForm'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Media'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/media/{id}:
+    delete:
+      tags:
+      - admin
+      summary: Delete an unused file
+      operationId: delete_admin_media_id
+      description: Requires `articles.write` or `content.manage`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/profile:
+    put:
+      tags:
+      - admin
+      summary: Replace the "about me" document
+      operationId: put_admin_profile
+      description: Requires `content.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/links:
+    put:
+      tags:
+      - admin
+      summary: Replace the links
+      operationId: put_admin_links
+      description: Requires `content.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Links'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Links'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/tickets:
+    get:
+      tags:
+      - admin
+      summary: Request queue
+      operationId: get_admin_tickets
+      description: Requires `tickets.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - new
+          - in_review
+          - in_progress
+          - waiting_for_user
+          - answered
+          - closed
+          - rejected
+          - open
+      - name: category
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - programming
+          - django_python
+          - go
+          - devops
+          - infrastructure
+          - collaboration
+          - app_issue
+          - general
+          - other
+      - name: priority
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+          - urgent
+      - name: assignee
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminTicket'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/tickets/{id}:
+    get:
+      tags:
+      - admin
+      summary: Request with internal notes
+      operationId: get_admin_tickets_id
+      description: Requires `tickets.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+    patch:
+      tags:
+      - admin
+      summary: Change status, priority or assignee
+      operationId: patch_admin_tickets_id
+      description: Requires `tickets.reply`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketUpdate'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/tickets/{id}/messages:
+    post:
+      tags:
+      - admin
+      summary: Reply or add an internal note
+      operationId: post_admin_tickets_id_messages
+      description: Requires `tickets.reply`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StaffMessageForm'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTicketDetail'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/users/{id}/activity:
+    get:
+      tags:
+      - admin
+      summary: Requests and reading of one user
+      operationId: get_admin_users_id_activity
+      description: Requires `users.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserActivity'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/activity-logs:
+    get:
+      tags:
+      - admin
+      summary: Audit log
+      operationId: get_admin_activity_logs
+      description: Requires `logs.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: actor_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Activity'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/system/health:
+    get:
+      tags:
+      - admin
+      summary: Live system checks
+      operationId: get_admin_system_health
+      description: Requires `system.view`.
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemHealth'
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/system/events:
+    get:
+      tags:
+      - admin
+      summary: System events
+      operationId: get_admin_system_events
+      description: Requires `system.view`.
+      security:
+      - accessToken: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: level
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - info
+          - warning
+          - error
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - page
+                - page_size
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SystemEvent'
+                  page:
+                    type: integer
+                  page_size:
+                    type: integer
+                  total:
+                    type: integer
+        default:
+          $ref: '#/components/responses/Error'
+  /api/v1/admin/settings:
+    get:
+      tags:
+      - admin
+      summary: Runtime settings
+      operationId: get_admin_settings
+      description: Requires `settings.manage`.
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      tags:
+      - admin
+      summary: Change runtime settings
+      operationId: put_admin_settings
+      description: Requires `settings.manage`.
+      security:
+      - accessToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Issued by the identity service.
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        request_id:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - code
+      - message
+      - request_id
+    Error:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      required:
+      - error
+    Id:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    Term:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - id
+      - name
+      - slug
+    UserRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    Price:
+      type: object
+      properties:
+        amount:
+          type: string
+        currency:
+          type: string
+      required:
+      - amount
+      - currency
+    Heading:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        level:
+          type: integer
+      required:
+      - id
+      - text
+      - level
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        position:
+          type: integer
+        article_count:
+          type: integer
+      required:
+      - id
+      - name
+      - slug
+      - description
+      - position
+      - article_count
+    Tag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        article_count:
+          type: integer
+      required:
+      - id
+      - name
+      - slug
+      - article_count
+    CategoryInput:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        position:
+          type: integer
+      required:
+      - name
+    TagInput:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+      required:
+      - name
+    ArticleCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        excerpt:
+          type: string
+        cover_url:
+          type: string
+        category:
+          oneOf:
+          - $ref: '#/components/schemas/Term'
+          - type: 'null'
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Term'
+        author:
+          $ref: '#/components/schemas/UserRef'
+        visibility:
+          type: string
+          enum:
+          - public
+          - members
+          - private
+        locked:
+          type: boolean
+        featured:
+          type: boolean
+        price:
+          oneOf:
+          - $ref: '#/components/schemas/Price'
+          - type: 'null'
+        reading_minutes:
+          type: integer
+        view_count:
+          type: integer
+        published_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        bookmarked:
+          type: boolean
+        progress:
+          type: integer
+      required:
+      - id
+      - title
+      - slug
+      - excerpt
+      - cover_url
+      - category
+      - tags
+      - author
+      - visibility
+      - locked
+      - featured
+      - price
+      - reading_minutes
+      - view_count
+      - published_at
+      - updated_at
+      - bookmarked
+      - progress
+    ArticleLink:
+      type: object
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+      required:
+      - title
+      - slug
+    Seo:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        keywords:
+          type: string
+      required:
+      - title
+      - description
+      - keywords
+    Watermark:
+      type: object
+      properties:
+        text:
+          type: string
+        opacity:
+          type: number
+      required:
+      - text
+      - opacity
+    Protection:
+      type: object
+      properties:
+        block_selection:
+          type: boolean
+        block_context_menu:
+          type: boolean
+        block_shortcuts:
+          type: boolean
+        watermark:
+          oneOf:
+          - $ref: '#/components/schemas/Watermark'
+          - type: 'null'
+      required:
+      - block_selection
+      - block_context_menu
+      - block_shortcuts
+      - watermark
+    ArticleDetail:
+      allOf:
+      - $ref: '#/components/schemas/ArticleCard'
+      - type: object
+        properties:
+          content_html:
+            type: string
+          toc:
+            type: array
+            items:
+              $ref: '#/components/schemas/Heading'
+          seo:
+            $ref: '#/components/schemas/Seo'
+          protection:
+            oneOf:
+            - $ref: '#/components/schemas/Protection'
+            - type: 'null'
+          previous:
+            oneOf:
+            - $ref: '#/components/schemas/ArticleLink'
+            - type: 'null'
+          next:
+            oneOf:
+            - $ref: '#/components/schemas/ArticleLink'
+            - type: 'null'
+          related:
+            type: array
+            items:
+              $ref: '#/components/schemas/ArticleCard'
+        required:
+        - content_html
+        - toc
+        - seo
+        - protection
+        - previous
+        - next
+        - related
+      description: When `locked` is true the body, table of contents and protection are empty.
+    AdminArticle:
+      allOf:
+      - $ref: '#/components/schemas/ArticleCard'
+      - type: object
+        properties:
+          cover_media_id:
+            type:
+            - string
+            - 'null'
+            format: uuid
+          status:
+            type: string
+            enum:
+            - draft
+            - scheduled
+            - published
+          protected:
+            type: boolean
+          scheduled_at:
+            type:
+            - string
+            - 'null'
+            format: date-time
+          created_at:
+            type: string
+            format: date-time
+          version:
+            type: integer
+          reading_override:
+            type: boolean
+          seo:
+            $ref: '#/components/schemas/Seo'
+          content_html:
+            type: string
+            description: Only in single-article responses.
+        required:
+        - cover_media_id
+        - status
+        - protected
+        - scheduled_at
+        - created_at
+        - version
+        - reading_override
+        - seo
+    ArticleInput:
+      type: object
+      properties:
+        title:
+          type: string
+        slug:
+          type: string
+        excerpt:
+          type: string
+        content_html:
+          type: string
+          description: Sanitized on the server.
+        cover_media_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        category_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        tag_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        visibility:
+          type: string
+          enum:
+          - public
+          - members
+          - private
+        featured:
+          type: boolean
+        protected:
+          type: boolean
+        price:
+          oneOf:
+          - $ref: '#/components/schemas/Price'
+          - type: 'null'
+        reading_minutes:
+          type:
+          - integer
+          - 'null'
+        seo:
+          $ref: '#/components/schemas/Seo'
+        version:
+          type: integer
+          description: Version the editor started from. A mismatch answers 409.
+      required:
+      - title
+      - visibility
+    ScheduleInput:
+      type: object
+      properties:
+        publish_at:
+          type: string
+          format: date-time
+      required:
+      - publish_at
+    Media:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - image
+          - video
+          - audio
+        original_name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+        width:
+          type:
+          - integer
+          - 'null'
+        height:
+          type:
+          - integer
+          - 'null'
+        uploaded_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        in_use:
+          type: boolean
+        path:
+          type: string
+        url:
+          type: string
+      required:
+      - id
+      - kind
+      - original_name
+      - mime_type
+      - size_bytes
+      - width
+      - height
+      - uploaded_by
+      - created_at
+      - in_use
+      - path
+      - url
+    HistoryItem:
+      type: object
+      properties:
+        article:
+          $ref: '#/components/schemas/ArticleCard'
+        progress:
+          type: integer
+        last_read_at:
+          type: string
+          format: date-time
+      required:
+      - article
+      - progress
+      - last_read_at
+    ProgressInput:
+      type: object
+      properties:
+        progress:
+          type: integer
+      required:
+      - progress
+    Ticket:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        subject:
+          type: string
+        category:
+          type: string
+          enum:
+          - programming
+          - django_python
+          - go
+          - devops
+          - infrastructure
+          - collaboration
+          - app_issue
+          - general
+          - other
+        status:
+          type: string
+          enum:
+          - new
+          - in_review
+          - in_progress
+          - waiting_for_user
+          - answered
+          - closed
+          - rejected
+        priority:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+          - urgent
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        last_message_at:
+          type: string
+          format: date-time
+        closed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - id
+      - number
+      - subject
+      - category
+      - status
+      - priority
+      - created_at
+      - updated_at
+      - last_message_at
+      - closed_at
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        original_name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+      required:
+      - id
+      - original_name
+      - mime_type
+      - size_bytes
+    TicketMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        author_kind:
+          type: string
+          enum:
+          - user
+          - staff
+          - event
+        author_name:
+          type: string
+        body:
+          type: string
+          description: 'For `event` messages: `status:<new status>`.'
+        internal:
+          type: boolean
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - author_kind
+      - author_name
+      - body
+      - internal
+      - attachments
+      - created_at
+    TicketDetail:
+      allOf:
+      - $ref: '#/components/schemas/Ticket'
+      - type: object
+        properties:
+          messages:
+            type: array
+            items:
+              $ref: '#/components/schemas/TicketMessage'
+        required:
+        - messages
+    AdminTicket:
+      allOf:
+      - $ref: '#/components/schemas/Ticket'
+      - type: object
+        properties:
+          user:
+            $ref: '#/components/schemas/UserRef'
+          assignee:
+            oneOf:
+            - $ref: '#/components/schemas/UserRef'
+            - type: 'null'
+        required:
+        - user
+        - assignee
+    AdminTicketDetail:
+      allOf:
+      - $ref: '#/components/schemas/AdminTicket'
+      - type: object
+        properties:
+          messages:
+            type: array
+            items:
+              $ref: '#/components/schemas/TicketMessage'
+        required:
+        - messages
+    TicketUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - new
+          - in_review
+          - in_progress
+          - waiting_for_user
+          - answered
+          - closed
+          - rejected
+        priority:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+          - urgent
+        assigned_to:
+          type: string
+          description: Staff UUID, or an empty string to unassign.
+    TicketForm:
+      type: object
+      required:
+      - subject
+      - category
+      - description
+      properties:
+        subject:
+          type: string
+        category:
+          type: string
+          enum:
+          - programming
+          - django_python
+          - go
+          - devops
+          - infrastructure
+          - collaboration
+          - app_issue
+          - general
+          - other
+        priority:
+          type: string
+          enum:
+          - low
+          - normal
+          - high
+        description:
+          type: string
+        files:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: binary
+    MessageForm:
+      type: object
+      required:
+      - body
+      properties:
+        body:
+          type: string
+        files:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: binary
+    StaffMessageForm:
+      type: object
+      required:
+      - body
+      properties:
+        body:
+          type: string
+        internal:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - in_review
+          - in_progress
+          - waiting_for_user
+          - answered
+          - closed
+        files:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            format: binary
+    MediaForm:
+      type: object
+      required:
+      - files
+      properties:
+        files:
+          type: array
+          maxItems: 1
+          items:
+            type: string
+            format: binary
+    Experience:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        company:
+          type: string
+        title:
+          type: string
+        location:
+          type: string
+        url:
+          type: string
+        started_on:
+          type: string
+          format: date
+        ended_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        description:
+          type: string
+      required:
+      - id
+      - company
+      - title
+      - location
+      - url
+      - started_on
+      - ended_on
+      - description
+    Education:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        institution:
+          type: string
+        degree:
+          type: string
+        field:
+          type: string
+        start_year:
+          type: integer
+        end_year:
+          type:
+          - integer
+          - 'null'
+        description:
+          type: string
+      required:
+      - id
+      - institution
+      - degree
+      - field
+      - start_year
+      - end_year
+      - description
+    Skill:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - language
+          - technology
+          - skill
+        level:
+          type:
+          - integer
+          - 'null'
+      required:
+      - id
+      - name
+      - kind
+      - level
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        summary:
+          type: string
+        url:
+          type: string
+        repo_url:
+          type: string
+        technologies:
+          type: array
+          items:
+            type: string
+        image_media_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        image_url:
+          type: string
+        featured:
+          type: boolean
+      required:
+      - id
+      - title
+      - summary
+      - url
+      - repo_url
+      - technologies
+      - image_media_id
+      - image_url
+      - featured
+    Profile:
+      type: object
+      properties:
+        full_name:
+          type: string
+        headline:
+          type: string
+        bio_html:
+          type: string
+        avatar_media_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        avatar_url:
+          type: string
+        location:
+          type: string
+        email:
+          type: string
+        telegram_username:
+          type: string
+        website:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+        experiences:
+          type: array
+          items:
+            $ref: '#/components/schemas/Experience'
+        education:
+          type: array
+          items:
+            $ref: '#/components/schemas/Education'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+      required:
+      - full_name
+      - headline
+      - bio_html
+      - avatar_media_id
+      - avatar_url
+      - location
+      - email
+      - telegram_username
+      - website
+      - updated_at
+      - experiences
+      - education
+      - skills
+      - projects
+    Link:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+        kind:
+          type: string
+          enum:
+          - github
+          - linkedin
+          - website
+          - telegram
+          - youtube
+          - x
+          - instagram
+          - project
+          - other
+        description:
+          type: string
+      required:
+      - id
+      - title
+      - url
+      - kind
+      - description
+    Links:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+      required:
+      - items
+    Update:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - article
+          - project
+          - link
+        title:
+          type: string
+        slug:
+          type: string
+        url:
+          type: string
+        at:
+          type: string
+          format: date-time
+      required:
+      - kind
+      - title
+      - slug
+      - url
+      - at
+    ProfileSummary:
+      type: object
+      properties:
+        full_name:
+          type: string
+        headline:
+          type: string
+        avatar_url:
+          type: string
+        location:
+          type: string
+      required:
+      - full_name
+      - headline
+      - avatar_url
+      - location
+    Home:
+      type: object
+      properties:
+        profile:
+          $ref: '#/components/schemas/ProfileSummary'
+        featured:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleCard'
+        latest:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArticleCard'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Update'
+      required:
+      - profile
+      - featured
+      - latest
+      - projects
+      - updates
+    Settings:
+      type: object
+      properties:
+        block_selection:
+          type: boolean
+        block_context_menu:
+          type: boolean
+        block_shortcuts:
+          type: boolean
+        watermark_enabled:
+          type: boolean
+        watermark_template:
+          type: string
+        watermark_opacity:
+          type: number
+      required:
+      - block_selection
+      - block_context_menu
+      - block_shortcuts
+      - watermark_enabled
+      - watermark_template
+      - watermark_opacity
+    DayCount:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        count:
+          type: integer
+      required:
+      - day
+      - count
+    UserStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        active:
+          type: integer
+        active_today:
+          type: integer
+        new:
+          type: integer
+        blocked:
+          type: integer
+        registrations:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+      required:
+      - total
+      - active
+      - active_today
+      - new
+      - blocked
+      - registrations
+    ArticleStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        published:
+          type: integer
+        draft:
+          type: integer
+        scheduled:
+          type: integer
+        views:
+          type: integer
+        views_period:
+          type: integer
+      required:
+      - total
+      - published
+      - draft
+      - scheduled
+      - views
+      - views_period
+    TicketStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        new:
+          type: integer
+        pending:
+          type: integer
+        answered:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties: true
+      required:
+      - total
+      - new
+      - pending
+      - answered
+      - by_status
+    PopularArticle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        slug:
+          type: string
+        views:
+          type: integer
+      required:
+      - id
+      - title
+      - slug
+      - views
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        actor_name:
+          type: string
+        action:
+          type: string
+        resource_type:
+          type: string
+        resource_id:
+          type: string
+        ip:
+          type:
+          - string
+          - 'null'
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - actor_id
+      - actor_name
+      - action
+      - resource_type
+      - resource_id
+      - ip
+      - metadata
+      - created_at
+    Dashboard:
+      type: object
+      properties:
+        days:
+          type: integer
+        users:
+          oneOf:
+          - $ref: '#/components/schemas/UserStats'
+          - type: 'null'
+        articles:
+          $ref: '#/components/schemas/ArticleStats'
+        tickets:
+          $ref: '#/components/schemas/TicketStats'
+        views_per_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+        tickets_per_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+        popular:
+          type: array
+          items:
+            $ref: '#/components/schemas/PopularArticle'
+        recent_activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
+      required:
+      - days
+      - users
+      - articles
+      - tickets
+      - views_per_day
+      - tickets_per_day
+      - popular
+      - recent_activity
+    UserActivity:
+      type: object
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ticket'
+        ticket_count:
+          type: integer
+        reading:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryItem'
+        reading_count:
+          type: integer
+        bookmark_count:
+          type: integer
+        last_article_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completed_count:
+          type: integer
+      required:
+      - tickets
+      - ticket_count
+      - reading
+      - reading_count
+      - bookmark_count
+      - last_article_at
+      - completed_count
+    SystemEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        level:
+          type: string
+          enum:
+          - info
+          - warning
+          - error
+        source:
+          type: string
+        message:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - level
+      - source
+      - message
+      - metadata
+      - created_at
+    ServiceHealth:
+      type: object
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+          - ok
+          - degraded
+          - error
+          - disabled
+        latency_ms:
+          type: integer
+        detail:
+          type: string
+      required:
+      - name
+      - status
+      - latency_ms
+      - detail
+    Usage:
+      type: object
+      properties:
+        used_bytes:
+          type: integer
+        total_bytes:
+          type: integer
+        percent:
+          type: number
+      required:
+      - used_bytes
+      - total_bytes
+      - percent
+    BackupStatus:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        state:
+          type: string
+        error:
+          type:
+          - string
+          - 'null'
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_success_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_verified_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        next_run_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        file:
+          type: string
+        size_bytes:
+          type: integer
+        encrypted:
+          type: boolean
+        offsite:
+          type: boolean
+        retention_days:
+          type: integer
+      required:
+      - enabled
+      - state
+      - error
+      - started_at
+      - finished_at
+      - last_success_at
+      - last_verified_at
+      - next_run_at
+      - file
+      - size_bytes
+      - encrypted
+      - offsite
+      - retention_days
+    SystemHealth:
+      type: object
+      properties:
+        checked_at:
+          type: string
+          format: date-time
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceHealth'
+        backup:
+          $ref: '#/components/schemas/BackupStatus'
+        database_size_bytes:
+          type: integer
+        cpu_percent:
+          type: number
+        memory:
+          $ref: '#/components/schemas/Usage'
+        disk:
+          $ref: '#/components/schemas/Usage'
+        uptime_seconds:
+          type: integer
+        recent_errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemEvent'
+        recent_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/SystemEvent'
+      required:
+      - checked_at
+      - services
+      - backup
+      - database_size_bytes
+      - cpu_percent
+      - memory
+      - disk
+      - uptime_seconds
+      - recent_errors
+      - recent_events
+    Status:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - error
+      required:
+      - status

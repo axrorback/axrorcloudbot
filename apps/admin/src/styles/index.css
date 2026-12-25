@@ -1,0 +1,139 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tint: var(--tint);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f6f5; --surface: #ffffff; --ink: #17201d; --muted: #586460; --line: #dbe1de;
+  --accent: #0b6e5b; --on-accent: #ffffff; --tint: #e2efeb;
+  --danger: #b3261e; --warn: #8a5300; --ok: #1d7a34; --code: #eef1f0;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #101413; --surface: #181e1c; --ink: #e6ebe9; --muted: #9aa7a2; --line: #2b3431;
+  --accent: #55c2a8; --on-accent: #06231c; --tint: #18312b;
+  --danger: #ff9b92; --warn: #f0b45c; --ok: #7ccf8e; --code: #1a211f;
+}
+
+@layer base {
+  body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 15px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+}
+
+@utility button {
+  @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 text-sm font-medium whitespace-nowrap transition-colors;
+}
+
+@layer components {
+  .button-primary { @apply button bg-accent text-on-accent hover:opacity-90; }
+  .button-quiet { @apply button border border-line bg-surface hover:border-accent; }
+  .button-danger { @apply button bg-danger text-page hover:opacity-90; }
+  .icon-button { @apply inline-flex size-9 items-center justify-center rounded-md text-muted hover:bg-tint hover:text-ink; }
+  .field {
+    @apply block min-h-9 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-[15px] placeholder:text-muted;
+  }
+  .panel { @apply rounded-lg border border-line bg-surface; }
+  .text-link { @apply font-medium text-accent underline-offset-4 hover:underline; }
+  .table { @apply w-full text-left text-[15px]; }
+  .table th { @apply border-b border-line px-4 py-2.5 text-sm font-medium whitespace-nowrap text-muted; }
+  .table td { @apply border-b border-line px-4 py-3 align-top; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+  .table tbody tr:hover { background: color-mix(in srgb, var(--tint) 40%, transparent); }
+}
+
+/* Editor and preview share this look, so writing resembles the result. */
+.article-body { font-size: 17px; line-height: 1.7; }
+.article-body > * + * { margin-top: 1.1em; }
+.article-body :is(h2, h3, h4) { font-weight: 650; line-height: 1.25; }
+.article-body * + h2 { margin-top: 1.8em; }
+.article-body h2 { font-size: 1.4em; }
+.article-body h3 { font-size: 1.18em; }
+.article-body h4 { font-size: 1.04em; }
+.article-body a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.18em; }
+.article-body ul { list-style: disc; padding-left: 1.4em; }
+.article-body ol { list-style: decimal; padding-left: 1.6em; }
+.article-body blockquote { border-left: 3px solid var(--accent); padding-left: 1.1em; font-style: italic; }
+.article-body hr { border: 0; border-top: 1px solid var(--line); margin-block: 2em; }
+.article-body :is(img, video) { max-width: 100%; height: auto; border-radius: 6px; }
+.article-body figcaption { margin-top: 0.5em; font-size: 0.82em; text-align: center; color: var(--muted); }
+.article-body table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.article-body :is(th, td) { border: 1px solid var(--line); padding: 0.5em 0.7em; }
+.article-body th { background: var(--code); }
+.article-body code { font-family: var(--font-mono); font-size: 0.86em; background: var(--code); border-radius: 4px; padding: 0.15em 0.35em; }
+.article-body pre { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 1em; overflow-x: auto; tab-size: 4; }
+.article-body pre code { background: none; padding: 0; }
+.article-body iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 6px; }
+
+/* CKEditor in the panel's colors, for both themes. */
+.editor .ck.ck-editor {
+  --ck-border-radius: 6px;
+  --ck-font-face: var(--font-sans);
+  --ck-color-base-background: var(--surface);
+  --ck-color-base-foreground: var(--page);
+  --ck-color-base-border: var(--line);
+  --ck-color-base-text: var(--ink);
+  --ck-color-text: var(--ink);
+  --ck-color-base-active: var(--accent);
+  --ck-color-focus-border: var(--accent);
+}
+:root {
+  --ck-z-default: 40;
+  --ck-color-toolbar-background: var(--surface);
+  --ck-color-toolbar-border: var(--line);
+  --ck-color-panel-background: var(--surface);
+  --ck-color-panel-border: var(--line);
+  --ck-color-dropdown-panel-background: var(--surface);
+  --ck-color-dropdown-panel-border: var(--line);
+  --ck-color-list-background: var(--surface);
+  --ck-color-list-button-hover-background: var(--tint);
+  --ck-color-list-button-on-background: var(--tint);
+  --ck-color-list-button-on-background-focus: var(--tint);
+  --ck-color-list-button-on-text: var(--ink);
+  --ck-color-button-default-hover-background: var(--tint);
+  --ck-color-button-default-active-background: var(--tint);
+  --ck-color-button-on-background: var(--tint);
+  --ck-color-button-on-hover-background: var(--tint);
+  --ck-color-button-on-active-background: var(--tint);
+  --ck-color-button-on-color: var(--accent);
+  --ck-color-button-action-background: var(--accent);
+  --ck-color-button-action-hover-background: var(--accent);
+  --ck-color-button-action-text: var(--on-accent);
+  --ck-color-input-background: var(--surface);
+  --ck-color-input-border: var(--line);
+  --ck-color-input-text: var(--ink);
+  --ck-color-labeled-field-label-background: var(--surface);
+  --ck-color-text: var(--ink);
+  --ck-color-dialog-background: var(--surface);
+  --ck-color-dialog-form-header-border: var(--line);
+}
+.editor .ck.ck-content.ck-editor__editable {
+  --ck-content-font-family: var(--font-sans);
+  --ck-content-font-color: var(--ink);
+  font-family: var(--font-sans); font-size: 17px; background: var(--surface); color: var(--ink);
+}
+.editor .ck.ck-content { min-height: 26rem; max-height: 70vh; padding: 1.25rem 1.5rem; }
+.editor .ck.ck-content pre { color: var(--ink); background: var(--code); border-color: var(--line); }
+.editor .ck.ck-content blockquote { border-left-color: var(--accent); }
+.editor .ck.ck-content .table table :is(th, td) { border-color: var(--line); }
+.editor .ck.ck-content .table table th { background: var(--code); }
+.editor .ck.ck-content :is(.image, .table) > figcaption { color: var(--muted); background: var(--code); }
+.editor.compact .ck.ck-content { min-height: 9rem; }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

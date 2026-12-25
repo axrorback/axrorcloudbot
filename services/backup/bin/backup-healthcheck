@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Healthy while the scheduler loop is alive or a backup is running.
+set -euo pipefail
+source backup-lib
+[[ $(jq -r '.state // ""' "$STATUS_FILE" 2>/dev/null) == running ]] && exit 0
+[[ -n $(find "$STATUS_DIR/.heartbeat" -mmin -2 2>/dev/null) ]]

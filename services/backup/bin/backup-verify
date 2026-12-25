@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Restores a dump into a scratch database and checks that its tables and rows arrive.
+# Usage: backup-verify [file]   (default: the newest backup)
+set -Eeuo pipefail
+source backup-lib
+
+file=${1:-$(latest_backup)}
+[[ -f $file ]] || { log error "no backup to verify" >&2; exit 1; }
+
+work=$(mktemp -d)
+scratch="restore_check_$(date +%s)_$$"
+cleanup() { dropdb --if-exists --force "$scratch" || true; rm -rf "$work"; }
+trap cleanup EXIT
+
+dump=$(readable_dump "$file" "$work")
+createdb "$scratch"
+pg_restore --exit-on-error --no-privileges --dbname="$scratch" "$dump"
+
+expected=$(pg_restore --list "$dump" | grep -c ' TABLE DATA ' || true)
+actual=$(psql -XAt -d "$scratch" -c "SELECT count(*) FROM pg_tables WHERE schemaname IN ('identity','platform')")
+psql -XAtq -d "$scratch" -c 'ANALYZE'
+rows=$(psql -XAt -d "$scratch" -c "SELECT coalesce(sum(n_live_tup),0) FROM pg_stat_user_tables")
+[[ $actual -gt 0 && $actual -ge $expected ]] ||
+  { log error "restored $actual tables, expected $expected" >&2; exit 1; }
+log info "verified $(basename "$file"): $actual tables, about $rows rows"

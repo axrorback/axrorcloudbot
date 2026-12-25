@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Restores a backup over the target database. Destructive.
+# Usage: backup-restore <file> --yes [--database name]
+set -Eeuo pipefail
+source backup-lib
+
+file=${1:-}
+shift || true
+confirmed=false
+target=$POSTGRES_DB
+while (($#)); do
+  case $1 in
+    --yes) confirmed=true ;;
+    --database) target=${2:?--database needs a name}; shift ;;
+    *) echo "unknown option: $1" >&2; exit 64 ;;
+  esac
+  shift
+done
+
+[[ $file == */* ]] || file=$BACKUP_DIR/$file
+[[ -f $file ]] || { echo "usage: backup-restore <file> --yes [--database name]" >&2; exit 64; }
+$confirmed || { echo "This replaces the contents of '$target'. Stop the application, then add --yes." >&2; exit 64; }
+
+if [[ -f $file.sha256 ]]; then
+  (cd "$(dirname "$file")" && sha256sum --check --quiet "$(basename "$file").sha256")
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+dump=$(readable_dump "$file" "$work")
+
+exists=$(psql -XAt -d postgres -v name="$target" <<<"SELECT 1 FROM pg_database WHERE datname = :'name'")
+[[ $exists == 1 ]] || createdb "$target"
+
+log info "restoring $(basename "$file") into $target"
+pg_restore --clean --if-exists --single-transaction --exit-on-error --dbname="$target" "$dump"
+log info "restore finished"
