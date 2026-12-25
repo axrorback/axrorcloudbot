@@ -19,8 +19,7 @@ set_value() { # name value
   mv "$tmp.new" "$tmp"
 }
 
-# Drop trailing comments: docker compose and shells disagree on how to read them.
-sed -E 's/^([A-Z0-9_]+=[^#]*[^# ]|[A-Z0-9_]+=) +#.*$/\1/' .env.example >"$tmp"
+cat .env.example >"$tmp"
 
 for name in POSTGRES_PASSWORD IDENTITY_DB_PASSWORD PLATFORM_DB_PASSWORD REDIS_PASSWORD \
   DJANGO_SECRET_KEY JWT_SECRET_KEY MEDIA_SIGNING_KEY INTERNAL_TOKEN_PLATFORM \
