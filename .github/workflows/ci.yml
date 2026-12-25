@@ -104,4 +104,6 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: shellcheck -S warning -x -P services/backup/bin scripts/*.sh tests/e2e/*.sh services/backup/bin/* deploy/postgres/init/*.sh
+      - name: No comments after values in the .env templates
+        run: "! grep -nE '^[A-Z0-9_]+=.*#' .env.example .env.development.example"
       - run: tests/e2e/run.sh
